@@ -844,7 +844,8 @@ app.registerExtension({
                 updateBadge(snap);
                 const wfKey = getWorkflowContext().key;
                 for (const item of [...(snap.advisories || []), ...(snap.workflow_advisories || [])]) {
-                    const toastKey = `${wfKey}:${item.id}:${item.node_id || ""}`;
+                    const scopePrefix = item.scope === "env" ? "env" : wfKey;
+                    const toastKey = `${scopePrefix}:${item.id}:${item.node_id || ""}`;
                     if (item.toast && !MuteStore.isMuted(item.id, wfKey) && !seenEnvToasts.has(toastKey)) {
                         seenEnvToasts.add(toastKey);
                         pushToast(item);

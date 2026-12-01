@@ -32,6 +32,9 @@ def load_rules(rules_path: Path | None = None) -> list[dict[str, Any]]:
         pattern = rule.get("pattern")
         if pattern:
             rule["_compiled_pattern"] = re.compile(pattern, re.IGNORECASE)
+        excl_pattern = rule.get("exclude_pattern")
+        if excl_pattern:
+            rule["_compiled_exclude_pattern"] = re.compile(excl_pattern, re.IGNORECASE)
         cls_pat = rule.get("class_pattern")
         if cls_pat:
             rule["_compiled_class_pattern"] = re.compile(cls_pat, re.IGNORECASE)
@@ -618,6 +621,9 @@ def match_log_message(
             continue
         compiled = rule.get("_compiled_pattern")
         if compiled is None or not compiled.search(message):
+            continue
+        excluded = rule.get("_compiled_exclude_pattern")
+        if excluded is not None and excluded.search(message):
             continue
         if conditions_match(rule.get("when", {}), snapshot):
             if group:

@@ -124,30 +124,32 @@
       "scope": "env",
       "exclusive_group": "shared_vram",
       "severity": "warn",
-      "toast": true,
+      "toast": false,
       "when": {
         "platform": "win32",
         "xpu_available": true,
         "dynamic_vram_enabled": false,
+        "free_vram_ratio": { "lt": 0.20 },
         "shared_vram_mb": { "gte": 768 }
       },
-      "title": "Windows spilled GPU memory into slow system RAM ({shared_vram_mb} MB)",
-      "tip": "ComfyUI ran out of fast GPU VRAM and Windows moved data into slow system RAM, which causes major slowdowns. Add --enable-dynamic-vram to your ComfyUI startup flags so ComfyUI manages memory instead of Windows."
+      "title": "Windows shared GPU memory is elevated ({shared_vram_mb} MB, {free_vram_mb} MB VRAM free)",
+      "tip": "This ComfyUI process currently holds {shared_vram_mb} MB in Windows shared system RAM while dedicated GPU VRAM is nearly full ({free_vram_mb} MB / {total_vram_mb} MB free). If this persists during a run (not just leftovers from an earlier run), add --enable-dynamic-vram or unload previous models."
     },
     {
       "id": "env_shared_vram_spill_dyn",
       "scope": "env",
       "exclusive_group": "shared_vram",
       "severity": "warn",
-      "toast": true,
+      "toast": false,
       "when": {
         "platform": "win32",
         "xpu_available": true,
         "dynamic_vram_enabled": true,
+        "free_vram_ratio": { "lt": 0.20 },
         "shared_vram_mb": { "gte": 768 }
       },
-      "title": "Windows spilled GPU memory into slow system RAM ({shared_vram_mb} MB)",
-      "tip": "ComfyUI exceeded fast GPU VRAM and Windows moved data into slow system RAM, which causes major slowdowns. Add --reserve-vram 1 (dedicated GPU) or --reserve-vram 2 (display GPU, or 4 for heavy video) to your startup flags, or switch to smaller int8_convrot weights."
+      "title": "Windows shared GPU memory is elevated ({shared_vram_mb} MB, {free_vram_mb} MB VRAM free)",
+      "tip": "This ComfyUI process currently holds {shared_vram_mb} MB in Windows shared system RAM while dedicated GPU VRAM is nearly full ({free_vram_mb} MB / {total_vram_mb} MB free). Note: cached models from an earlier run stay counted until evicted; if slowdowns happen during active sampling, add --reserve-vram 1 (dedicated GPU) or 2 (display GPU) or switch to smaller int8_convrot weights."
     },
     {
       "id": "env_disable_pinned_memory",
@@ -302,6 +304,7 @@
       "toast": false,
       "cooldown_seconds": 300,
       "pattern": "fp8_scaled|float8_e4m3fn|float8_e5m2",
+      "exclude_pattern": "^\\s*(?:\\[[^\\]]+\\]\\s*)*Native ops:",
       "when": {
         "xpu_available": true
       },

@@ -155,31 +155,55 @@ class AdvisorRulesTest(unittest.TestCase):
         hits = match_log_message("Selected mixed precision dtype float8_e4m3fn", _base_env(), self.rules)
         self.assertEqual([h["id"] for h in hits], ["log_fp8_emulated_ops"])
 
+        # ComfyUI's capability summary lists all disabled formats even when running INT8 ConvRot.
+        cap_line = (
+            "Native ops: asym_w4a8_int8, int8_tensorwise , emulated ops: "
+            "nvfp4, convrot_w4a4, w3a8_int8, w5a8_int8, w6a8_int8, "
+            "float8_e5m2, mxfp8, float8_e4m3fn"
+        )
+        self.assertEqual(match_log_message(cap_line, _base_env(), self.rules), [])
+        self.assertEqual(
+            match_log_message(f"[2026-12-01 18:29:53.989] {cap_line}", _base_env(), self.rules),
+            [],
+        )
+
     def test_shared_vram_spill_pinned_memory_and_bmg_torch_rules(self):
-        no_dyn_ids = {
+        # Residual shared memory with plenty of free dedicated VRAM must not trigger spill warnings.
+        healthy_ids = {
             f["id"]
             for f in evaluate_environment(
-                _base_env(dynamic_vram_enabled=False, shared_vram_mb=1500.0), self.rules
+                _base_env(shared_vram_mb=1500.0, free_vram_ratio=0.61), self.rules
             )
         }
-        self.assertIn("env_shared_vram_spill_no_dyn", no_dyn_ids)
-        self.assertNotIn("env_shared_vram_spill_dyn", no_dyn_ids)
+        self.assertNotIn("env_shared_vram_spill_dyn", healthy_ids)
+        self.assertNotIn("env_shared_vram_spill_no_dyn", healthy_ids)
 
-        dyn_ids = {
-            f["id"]
+        no_dyn_findings = [
+            f
             for f in evaluate_environment(
-                _base_env(
-                    shared_vram_mb=900.0,
-                    disable_pinned_memory=True,
-                    attn_backend="torch",
-                    omni_xpu_target="bmg",
-                ),
+                _base_env(dynamic_vram_enabled=False, shared_vram_mb=1500.0, free_vram_ratio=0.12),
                 self.rules,
             )
-        }
-        self.assertIn("env_shared_vram_spill_dyn", dyn_ids)
-        self.assertIn("env_disable_pinned_memory", dyn_ids)
-        self.assertIn("env_bmg_attn_torch", dyn_ids)
+            if f["id"].startswith("env_shared_vram_spill_")
+        ]
+        self.assertEqual([f["id"] for f in no_dyn_findings], ["env_shared_vram_spill_no_dyn"])
+        self.assertFalse(no_dyn_findings[0]["toast"])
+
+        dyn_findings = evaluate_environment(
+            _base_env(
+                shared_vram_mb=900.0,
+                free_vram_ratio=0.12,
+                disable_pinned_memory=True,
+                attn_backend="torch",
+                omni_xpu_target="bmg",
+            ),
+            self.rules,
+        )
+        dyn_by_id = {f["id"]: f for f in dyn_findings}
+        self.assertIn("env_shared_vram_spill_dyn", dyn_by_id)
+        self.assertFalse(dyn_by_id["env_shared_vram_spill_dyn"]["toast"])
+        self.assertIn("env_disable_pinned_memory", dyn_by_id)
+        self.assertIn("env_bmg_attn_torch", dyn_by_id)
 
     def test_linux_xpu_environment_rules_work_without_windows_counters(self):
         linux_env = _base_env(

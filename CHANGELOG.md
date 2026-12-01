@@ -2,6 +2,15 @@
 
 All notable changes to **ComfyUI-XPU-Advisor** are documented in this file.
 
+## [0.1.9] - 2026-12-01
+
+### Fixed
+- **False positive on `log_fp8_emulated_ops` (`rules.py`, `rules.json`):** Added `exclude_pattern` support for `scope == "log"` rules and excluded ComfyUI's mixed-precision capability summary line (`Native ops: ..., emulated ops: ...`), so checkpoints using native `int8_convrot` (`int8_tensorwise`) no longer trigger spurious *"FP8 weights detected"* alerts just because `float8_e4m3fn` is listed as an unsupported format.
+- **Per-environment toast scoping (`js/xpu_advisor.js`):** Scoped `env` advisory toast deduplication globally (`env:<rule_id>`) rather than per workflow tab, preventing repeated environment toasts when switching workflows.
+
+### Changed
+- **Windows shared GPU memory warning calibration (`rules.json`, `tests/test_advisor.py`):** Restricted `env_shared_vram_spill_no_dyn` and `env_shared_vram_spill_dyn` to trigger only when dedicated free VRAM is actually tight (`free_vram_ratio < 0.20`), switched both to passive (`toast: false`), and clarified wording around leftover cached models.
+
 ## [0.1.8] - 2026-11-22
 
 ### Added
